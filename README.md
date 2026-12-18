@@ -1,25 +1,24 @@
 # 🎄 Secret Santa
 
-A shared Christmas draw for Radha, Geetha, Bhama, Krishna, Ashok and Ram, using HTML, CSS, JavaScript and Supabase PostgreSQL.
+A shared Christmas draw for Radha, Geetha, Bhama, Krishna, Ashok and Ram built with HTML, CSS, JavaScript and Supabase PostgreSQL.
 
-- [Play Secret Santa](https://rohitbokam.github.io/Secret-Santa/)
-- [Organiser dashboard](https://rohitbokam.github.io/Secret-Santa/admin.html)
+[Play Secret Santa](https://rohitbokam.github.io/Secret-Santa/) · [Organiser dashboard](https://rohitbokam.github.io/Secret-Santa/admin.html)
 
-## How it works
+## Play
 
-Enter your name and private PIN. Spin once to reveal your uniquely assigned recipient. You cannot receive your own name or anyone already revealed to another participant. Return from any device with your PIN to see the same recipient. The spinning wheel is an animation of a result chosen and saved atomically by the database, not the source of randomness. Only the aggregate progress is publicly visible. The organiser can check completion, rotate PINs and explicitly reset the event, but cannot view matches via the dashboard.
+Watch the snowy Christmas tree decorate itself, a hand place the star, and Santa walk in with a gift. After the opening, enter **your own name** (no PIN), and spin once. The draw is shared across all devices; revisiting with the same name returns the same result. No self-matches or duplicate recipients. Progress updates in real time. Light/dark theme and sound can be toggled. The animation can be skipped, and respects reduced-motion preferences.
+
+**Important:** name-only access is a trust-based choice: anyone who knows a participant's name can enter that name and view or use their draw. Share the link with trusted friends only. No participant PIN is required. The database still prevents duplicate recipients and second spins across browsers and devices.
 
 ## Setup
 
-1. Create a Supabase project on the Free plan. In SQL Editor, run database.sql once in the empty project. This creates the private tables, row-level security, restricted RPC functions and Realtime progress publication.
-2. In SQL Editor as database owner, run SELECT * FROM santa_private.bootstrap(); once. Copy the seven generated private codes somewhere secure. Send each participant only their own PIN; keep the ADMIN password private. Never commit codes or screenshots of this result. If a PIN is lost, use the organiser dashboard to rotate it. The database stores bcrypt hashes, not plaintext codes.
-3. Set config.js to the project's URL and **publishable** API key only. Never use secret/service-role keys or the database password in frontend code.
-4. In GitHub Settings → Pages, deploy from branch main, root folder. The frontend uses the official Supabase JavaScript v2 CDN. A working internet connection is required.
+1. On a new Supabase project, run database.sql and then name-only.sql in SQL Editor. On the existing project, only apply name-only.sql once. Participants can play immediately; no bootstrap codes are needed.
+2. Set config.js to the project URL and public publishable key. Never include the secret/service-role key or database password in client code.
+3. Optional organiser dashboard: as the project owner, run SELECT santa_private.setup_admin(); once and copy the single generated admin password privately. It is not needed by participants. Do not commit or share the password. If already set up, use the existing admin password. The organiser can see progress and reset the draw with explicit confirmation. PIN rotation is a legacy option that does not affect name-only mode.
+4. Deploy from the main branch, root folder in GitHub Pages.
 
-## Security and testing
+## Backend and tests
 
-PostgreSQL generates a random derangement of all six participants, with unique recipient and no-self constraints. Event locking serializes login, spin and reset operations. A spin writes the assignment and progress in the same transaction, so a retry returns the saved result. RLS and restricted permissions prevent reading private tables through the public API; the RPC verifies each participant's PIN and rate-limits failures. PINs and admin passwords stay in memory while signed in, never in browser storage. The available wheel names necessarily reveal the set of not-yet-revealed recipients, but not which friend received which name. Realtime updates public progress, with periodic refresh as fallback.
+PostgreSQL generates a random derangement for all six members, with unique recipient and no-self constraints. An event row lock serializes all spin and reset operations. RLS and restricted permissions block direct anonymous access to private tables. The draw endpoint validates the registered name and returns an existing result after the first spin. The public progress table contains only aggregate progress and generation. The administrator endpoint still requires authentication, and no secrets are stored in GitHub.
 
-The database was tested in a rolled-back transaction: all six participants, invalid name/PIN, case-insensitive names, no self/duplicate matches, retry returns original recipient, progress 6/6, admin status and anonymous privilege restrictions. The rollback left the actual event at 0/6. To test multiple devices, use an organiser-approved disposable event, spin for each participant including simultaneous requests, reload or open a second device with the same code, confirm results are unchanged, then reset before sharing with the six members. Do not reset an active event without the organiser's approval.
-
-Mobile responsive layout, system theme with manual toggle, animated Christmas tree and sleigh, snow, spinning wheel, sound toggle, gift reveal and confetti. Reduced-motion preferences are respected.
+The name-only migration was tested in a rolled-back transaction with all six participants: invalid names, case-insensitive names, exclusion of self and prior recipients, unique matches, retry preservation, 6/6 progress, and anonymous database privilege restrictions. The rollback left the live event at 0/6. The complete assignment list is never returned in a single endpoint response, but name-only access cannot verify identity or guarantee secrecy.
