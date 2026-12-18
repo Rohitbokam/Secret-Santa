@@ -62,12 +62,12 @@ main .card .wheel-frame,main .card .wheel-frame.is-spinning{padding:0;background
  @keyframes phoneGiftDrop{0%{opacity:0;transform:translate(24%,calc(80px - 50dvh)) rotate(14deg) scale(.77);animation-timing-function:cubic-bezier(.35,.02,.85,1)}9%{opacity:1}78%{opacity:1;transform:translate(0,2%) rotate(-3deg)}88%{transform:translate(0,-10%) rotate(2deg)}100%{opacity:1;transform:translate(0,0) rotate(0)}}
 }
 
-/* Phone framing: a screen-height tree cropped at left, with clear top-left controls. */
+/* Phone framing: preserve the square atlas proportions, crop left, and center the game on the right. */
 @media(max-width:720px){
- .story .tree-world{--phone-tree-width:min(108vw,65dvh);width:var(--phone-tree-width);height:96dvh;aspect-ratio:auto;right:auto;left:calc(-.45 * var(--phone-tree-width));bottom:0}.tree-world .tree-star{top:1.8%;width:12%}.tree-world .star-glow{top:-2%;left:34%}.tree-world .delivered-gift{left:52%;width:19%;bottom:1.4dvh}
+ .story .tree-world{--phone-tree-width:min(90dvh,190vw);width:var(--phone-tree-width);height:auto;aspect-ratio:1;right:auto;left:calc(-.50 * var(--phone-tree-width) + 3vw);bottom:0}.tree-world .tree-star{top:-5%;left:45%;width:10%}.tree-world .star-glow{top:-13%;left:35%}.tree-world .delivered-gift{left:55%;width:14%;bottom:1.4dvh}
  .story:before{left:auto;right:0;transform:none;width:clamp(65px,23vw,105px);height:clamp(65px,23vw,105px)}
- .scene-caption{top:max(14px,env(safe-area-inset-top));left:3vw;right:auto;width:min(68vw,278px);padding:5px 8px;text-align:left;font-size:.62rem}.scene-caption p{font-size:clamp(.9rem,3.9vw,1.28rem);margin:4px 0}
- main{width:min(70vw,310px);margin:max(12px,env(safe-area-inset-top)) auto auto 3vw;padding:3px 6px 8px}.intro{padding:4px;margin-bottom:7px}.intro h1{font-size:clamp(1.52rem,6.9vw,2.25rem);margin:3px auto}.intro p{font-size:clamp(.66rem,2.7vw,.8rem)}.card #login{width:min(100%,175px)}.card #login #name{min-height:32px;padding:6px 8px}.card #login .primary{min-height:31px;padding:5px 11px;margin-top:7px}
+ .scene-caption{top:calc(max(14px,env(safe-area-inset-top)) + 8px);left:auto;right:3vw;width:min(58vw,278px);padding:5px 8px;text-align:center;font-size:.62rem}.scene-caption p{font-size:clamp(.9rem,3.9vw,1.28rem);margin:4px 0}
+ main{width:min(58vw,310px);margin:auto max(3vw,env(safe-area-inset-right)) auto auto;padding:3px 6px 8px;box-sizing:border-box}.intro{padding:4px;margin-bottom:7px}.intro h1{font-size:clamp(1.52rem,6.9vw,2.25rem);margin:3px auto}.intro p{font-size:clamp(.66rem,2.7vw,.8rem)}.card #login{width:min(100%,175px)}.card #login #name{min-height:32px;padding:6px 8px}.card #login .primary{min-height:31px;padding:5px 11px;margin-top:7px}
  .art-ready .story:not(.complete) .delivered-gift{animation-delay:10.65s}
 }
 </style></head>
