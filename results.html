@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Secret Santa • Live Results</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+body{min-height:100dvh;background:#d6ebf6 url('winter-landscape.png') center bottom/cover no-repeat fixed}
+html[data-theme=dark] body{background-image:linear-gradient(#091f26b5,#091f2675),url('winter-landscape.png');background-size:cover,cover}
+main{max-width:860px;padding-top:0}
+.intro{background:#122a3edc;padding:14px 20px;border-radius:20px;margin:0 auto 14px;max-width:760px}
+.intro h1{font-size:clamp(2rem,6vw,3.6rem);margin:6px 0;color:#fff}
+.intro h1 em,.intro .eyebrow{color:#ffdfa2}
+.intro p{color:#fff;margin:0;font-size:.9rem}
+.board{max-width:760px;margin:auto;padding:20px 24px}
+.board .track{margin:10px 0 16px}
+#rows{display:grid;grid-template-columns:1fr 1fr;gap:9px;text-align:left;margin:12px 0}
+.match{border:1px solid var(--border);border-radius:13px;padding:12px 14px;background:var(--bg);min-width:0}
+.match .pair{display:flex;align-items:center;gap:7px;flex-wrap:wrap;line-height:1.3}
+.match .pair strong{color:var(--text)}
+.match .pair b{color:var(--red)}
+.match .arrow{color:var(--gold)}
+.match .wish{font-size:.82rem;color:var(--muted);margin:7px 0 0;overflow-wrap:anywhere;line-height:1.4}
+.match .wish span{font-weight:700;color:var(--gold)}
+.live{display:flex;align-items:center;gap:7px;color:var(--green);font-weight:750}
+.live::before{content:"";width:9px;height:9px;border-radius:50%;background:#28aa77;box-shadow:0 0 0 3px #28aa772b}
+#status{min-height:1.3em;font-size:.85rem;margin:8px 0}
+#back{display:inline-block;text-decoration:none;margin-top:6px}
+@media(max-width:640px){main{padding:8px 12px}.intro{padding:9px 12px;margin-bottom:9px}.intro h1{font-size:2rem}.board{padding:15px 12px}#rows{grid-template-columns:1fr;gap:6px;margin:7px 0}.match{padding:8px 11px}.match .wish{margin:3px 0 0}.board .track{margin:6px 0 9px}header{padding:10px 15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">🎁 Secret Santa</a><div class="controls"><button id="theme" aria-label="Toggle theme">☀</button></div></header>
+<main>
+<div class="intro"><span class="eyebrow">✦ THE CHRISTMAS DRAW ✦</span><h1>Live <em>results.</em></h1><p>See who drew whom and each person's wish.</p></div>
+<section class="card board">
+  <div class="progress"><span class="live">Live results</span><strong id="count">Connecting…</strong></div>
+  <div class="track"><i id="bar"></i></div>
+  <div id="rows" aria-live="polite" hidden></div>
+  <p id="status" role="status">Loading the completed draws…</p>
+  <a class="quiet" id="back" href="index.html">Back to Secret Santa</a>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const prefs=matchMedia('(prefers-color-scheme: dark)');
+function theme(){
+ document.documentElement.dataset.theme=localStorage.getItem('santa-theme')||(prefs.matches?'dark':'light');
+ $('theme').textContent=document.documentElement.dataset.theme==='dark'?'☀':'☾';
+}
+theme();
+prefs.addEventListener('change',theme);
+$('theme').onclick=()=>{localStorage.setItem('santa-theme',document.documentElement.dataset.theme==='dark'?'light':'dark');theme()};
+const db=supabase.createClient(SANTA_CONFIG.url,SANTA_CONFIG.key,{auth:{persistSession:false,autoRefreshToken:false}});
+let busy=false, last='';
+function clearResults(message){
+ $('rows').replaceChildren(); $('rows').hidden=true; $('count').textContent='—'; $('bar').style.width='0%'; $('status').textContent=message; last='';
+}
+function render(data){
+ $('count').textContent=data.completed+' / '+data.total+' opened';
+ $('bar').style.width=(data.total?100*data.completed/data.total:0)+'%';
+ const signature=JSON.stringify(data.members);
+ if(signature!==last){
+  const fragment=document.createDocumentFragment();
+  for(const member of data.members){
+   const card=document.createElement('article'),pair=document.createElement('div');
+   card.className='match';pair.className='pair';
+   const name=document.createElement('strong'),arrow=document.createElement('span'),target=document.createElement('b');
+   name.textContent=member.name;arrow.className='arrow';arrow.textContent='→';
+   target.textContent=member.completed&&member.recipient?member.recipient:'Not opened yet';
+   pair.append(name,arrow,target);card.append(pair);
+   const line=document.createElement('p'),label=document.createElement('span');
+   line.className='wish';label.textContent='Wish: ';
+   const wishes=Array.isArray(member.wishes)?member.wishes.filter(v=>typeof v==='string'&&v.trim()):[];
+   line.append(label,document.createTextNode(wishes.length?wishes.join(' • '):'No wish added'));
+   card.append(line);fragment.append(card);
+  }
+  $('rows').replaceChildren(fragment);last=signature;
+ }
+ $('rows').hidden=false;$('status').textContent='Updates automatically.';
+}
+async function refresh(){
+ if(busy)return;busy=true;
+ try{
+  const device=localStorage.getItem('santa-device-token');
+  if(!device){clearResults('Open your gift on your registered device first.');return}
+  const {data,error}=await db.rpc('santa_live_results',{p_device:device});
+  if(error)throw new Error('Could not connect. Retrying…');
+  if(!data?.ok){clearResults(data?.error||'Open your gift first.');return}
+  render(data);
+ }catch(err){$('status').textContent='Could not connect. Retrying…'}finally{busy=false}
+}
+refresh();
+db.channel('santa-live-board').on('postgres_changes',{event:'UPDATE',schema:'public',table:'santa_progress'},refresh).subscribe();
+setInterval(()=>{if(!document.hidden)refresh()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+</script>
+</body>
+</html>
